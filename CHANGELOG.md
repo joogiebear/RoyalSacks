@@ -1,3 +1,9 @@
+## 2026.50.0 - 2026-12-10
+
+### Fixes
+- log which Vault economy is in use (`5e4c64d`)
+- follow Vault's current economy provider (#7) (`da07b22`)
+
 ## 2026.42.2 - 2026-10-15
 
 ### Fixes
