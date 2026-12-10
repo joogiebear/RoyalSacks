@@ -4,6 +4,7 @@ import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.RegisteredServiceProvider;
+import org.bukkit.plugin.java.JavaPlugin;
 
 /** The Vault economy that sack tiers are paid in. Main thread. */
 public final class VaultHook {
@@ -15,6 +16,7 @@ public final class VaultHook {
             return false;
         }
         RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
+        announce(rsp);
         this.economy = rsp == null ? null : rsp.getProvider();
         return economy != null;
     }
@@ -29,6 +31,7 @@ public final class VaultHook {
             return null;
         }
         RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
+        announce(rsp);
         if (rsp != null && rsp.getProvider() != null) {
             economy = rsp.getProvider();
         }
@@ -67,5 +70,17 @@ public final class VaultHook {
 
     public String format(double amount) {
         return economy() == null ? String.format("%,.0f", amount) : economy().format(amount);
+    }
+
+    // the economy last named in the log, so a provider is announced once and again only when it changes
+    private Economy announced;
+
+    private void announce(RegisteredServiceProvider<Economy> rsp) {
+        Economy found = rsp == null ? null : rsp.getProvider();
+        if (found != null && found != announced) {
+            announced = found;
+            JavaPlugin.getProvidingPlugin(getClass()).getLogger()
+                    .info("Using Vault economy '" + found.getName() + "' from " + rsp.getPlugin().getName() + ".");
+        }
     }
 }
