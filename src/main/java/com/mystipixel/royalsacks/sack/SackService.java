@@ -1,5 +1,6 @@
 package com.mystipixel.royalsacks.sack;
 
+import net.milkbowl.vault.economy.Economy;
 import com.mystipixel.royalcommon.storage.BusyGuard;
 import com.mystipixel.royalcommon.storage.DbExecutor;
 import com.mystipixel.royalsacks.hooks.SkyblockSave;
@@ -463,7 +464,9 @@ public final class SackService {
         for (SackDefinition.ItemCost cost : next.items()) {
             taken.addAll(matcher.take(player, cost.itemId(), cost.amount()));
         }
-        if (next.coins() > 0 && !vault.withdraw(player, next.coins())) {
+        // the economy the coins came from, so a refund goes back there
+        Economy paidWith = next.coins() > 0 ? vault.take(player, next.coins()) : null;
+        if (next.coins() > 0 && paidWith == null) {
             giveBack(player, key, taken);
             busy.exit(id);
             messages.send(player, "need-coins", Map.of("cost", vault.format(next.coins())));
@@ -483,8 +486,8 @@ public final class SackService {
                 refresh.run();
                 return;
             }
-            if (next.coins() > 0) {
-                vault.deposit(player, next.coins());
+            if (paidWith != null) {
+                vault.refund(paidWith, player, next.coins());
             }
             giveBack(player, key, taken);
             messages.send(player, error == null ? "changed" : "failed");

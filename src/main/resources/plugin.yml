@@ -17,6 +17,8 @@ softdepend:
   - PlaceholderAPI
   - RoyalSkyblock
   - RoyalItems
+  - EcoBits
+  - RoyalEconomy
 commands:
   sacks:
     description: Open your sacks.

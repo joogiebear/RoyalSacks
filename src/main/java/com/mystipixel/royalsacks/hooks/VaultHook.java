@@ -19,23 +19,53 @@ public final class VaultHook {
         return economy != null;
     }
 
+    /**
+     * Vault's current provider. Looked up on every call, so an economy that registers or is replaced
+     * after startup is used at once; the last one found is kept if Vault briefly has none.
+     */
+    private Economy economy() {
+        // Vault is optional here: without it, Economy.class can't even be loaded
+        if (economy == null && !Bukkit.getPluginManager().isPluginEnabled("Vault")) {
+            return null;
+        }
+        RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
+        if (rsp != null && rsp.getProvider() != null) {
+            economy = rsp.getProvider();
+        }
+        return economy;
+    }
+
     public boolean isReady() {
-        return economy != null;
+        return economy() != null;
     }
 
     public boolean has(OfflinePlayer player, double amount) {
-        return economy.has(player, amount);
+        return economy().has(player, amount);
     }
 
     public boolean withdraw(OfflinePlayer player, double amount) {
-        return economy.withdrawPlayer(player, amount).transactionSuccess();
+        return economy().withdrawPlayer(player, amount).transactionSuccess();
+    }
+
+    /**
+     * Take money and return the economy it came from, or null if it was refused. Hand that economy to
+     * {@link #refund} so a later refund goes back to the same place even if Vault's provider changed.
+     */
+    public Economy take(OfflinePlayer player, double amount) {
+        Economy current = economy();
+        return current != null && current.withdrawPlayer(player, amount).transactionSuccess() ? current : null;
+    }
+
+    /** Pay back money that {@link #take} took, to the same economy. */
+    public boolean refund(Economy from, OfflinePlayer player, double amount) {
+        return from.depositPlayer(player, amount).transactionSuccess();
     }
 
     public boolean deposit(OfflinePlayer player, double amount) {
-        return economy.depositPlayer(player, amount).transactionSuccess();
+        return economy().depositPlayer(player, amount).transactionSuccess();
     }
 
     public String format(double amount) {
-        return economy == null ? String.format("%,.0f", amount) : economy.format(amount);
+        return economy() == null ? String.format("%,.0f", amount) : economy().format(amount);
     }
 }
