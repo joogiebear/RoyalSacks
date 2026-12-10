@@ -47,6 +47,20 @@ public final class VaultHook {
         return economy().withdrawPlayer(player, amount).transactionSuccess();
     }
 
+    /**
+     * Take money and return the economy it came from, or null if it was refused. Hand that economy to
+     * {@link #refund} so a later refund goes back to the same place even if Vault's provider changed.
+     */
+    public Economy take(OfflinePlayer player, double amount) {
+        Economy current = economy();
+        return current != null && current.withdrawPlayer(player, amount).transactionSuccess() ? current : null;
+    }
+
+    /** Pay back money that {@link #take} took, to the same economy. */
+    public boolean refund(Economy from, OfflinePlayer player, double amount) {
+        return from.depositPlayer(player, amount).transactionSuccess();
+    }
+
     public boolean deposit(OfflinePlayer player, double amount) {
         return economy().depositPlayer(player, amount).transactionSuccess();
     }
